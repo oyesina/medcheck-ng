@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213D">
+<meta name="description" content="Check a medicine's NAFDAC number, look for warning signs on the pack, and report fakes. Free, private, works offline.">
+<title>MedCheck NG</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--ink:#14213D;--body:#4A5568;--blue:#1F5FAD;--blue2:#6FA3DB;--sky:#EAF1FA;--red:#C62828;--rose:#FBE9E9;--green:#0E7C66;--mint:#E6F4F0;--amber:#B26A00;--sand:#FFF4E5;--line:#E2E4E8;--bg:#F6F7F9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:100%;background:#fff;display:flex;flex-direction:column;position:relative;box-shadow:0 0 0 1px var(--line)}
+header{position:sticky;top:0;z-index:10;background:var(--ink);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;align-items:center;gap:12px}
+header .logo{width:34px;height:34px;flex:0 0 auto}
+header h1{font-size:20px;margin:0;line-height:1.1}
+header small{display:block;color:#BFD0EA;font-size:13px;font-weight:400}
+header .back{background:none;border:0;color:#fff;font-size:26px;padding:0 6px 0 0;cursor:pointer;line-height:1}
+main{flex:1;padding:18px 18px calc(96px + env(safe-area-inset-bottom))}
+.screen[hidden]{display:none}
+h2{font-size:22px;margin:4px 0 6px;line-height:1.25}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 10px;color:var(--body)}
+.muted{color:var(--body);font-size:15px}
+.search{display:flex;gap:8px;margin:14px 0 8px}
+.search input{flex:1;min-width:0;font:inherit;font-size:18px;padding:14px 14px;border:2px solid var(--line);border-radius:14px;outline:none;background:#fff;color:var(--ink)}
+.search input:focus{border-color:var(--blue)}
+.iconbtn{flex:0 0 auto;width:56px;border:0;border-radius:14px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.iconbtn svg{width:26px;height:26px}
+.hint{font-size:14px;color:var(--body);margin:0 0 14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.tile{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.tile svg{width:32px;height:32px}
+.tile b{font-size:16px}
+.tile span{font-size:14px;color:var(--body);line-height:1.35}
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;min-height:auto;background:var(--sky);border-color:var(--sky)}
+.tile.wide div{display:flex;flex-direction:column}
+.datanote{font-size:13px;color:var(--body);border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;text-align:left;font:inherit;color:var(--ink);cursor:pointer;width:100%}
+.item b{display:block;font-size:16px;line-height:1.3}
+.item .meta{font-size:14px;color:var(--body);margin-top:4px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;margin-top:8px}
+.pill.ok{background:var(--mint);color:var(--green)}
+.pill.renew{background:var(--sand);color:var(--amber)}
+.card{border-radius:18px;padding:18px;margin:12px 0;border:1px solid var(--line);background:#fff}
+.card.ok{border:2px solid var(--green)}
+.card.renew{border:2px solid #E0A33A}
+.card.warn{border:2px solid var(--red);background:#fff}
+.card.info{background:var(--sky);border-color:var(--sky)}
+.status{display:flex;gap:12px;align-items:flex-start}
+.status svg{width:34px;height:34px;flex:0 0 auto;margin-top:2px}
+.status b{font-size:18px;display:block;line-height:1.3}
+dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+dt{color:var(--body);font-size:14px}
+dd{margin:0;font-weight:600;font-size:15px;word-break:break-word}
+.btn{display:block;width:100%;text-align:center;font:inherit;font-weight:700;font-size:17px;padding:15px;border-radius:14px;border:0;background:var(--blue);color:#fff;text-decoration:none;cursor:pointer;margin:10px 0 0}
+.btn.ghost{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+.btn.red{background:var(--red)}
+.btn.dark{background:var(--ink)}
+.q{border-top:1px solid var(--line);padding:16px 0}
+.q:first-of-type{border-top:0}
+.q p{color:var(--ink);font-weight:600;margin-bottom:10px}
+.yn{display:flex;gap:10px}
+.yn button{flex:1;font:inherit;font-weight:700;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.yn button[aria-pressed=true].y{border-color:var(--green);background:var(--mint);color:var(--green)}
+.yn button[aria-pressed=true].n{border-color:var(--red);background:var(--rose);color:var(--red)}
+.check{display:flex;gap:14px;align-items:flex-start;padding:14px 2px;border-top:1px solid var(--line);cursor:pointer}
+.check:first-child{border-top:0}
+.check input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--red);flex:0 0 auto}
+.check small{display:block;color:var(--body);font-size:14px}
+.tel{font-size:26px;font-weight:800;color:var(--ink);text-decoration:none}
+label.f{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
+input.t,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:12px}
+textarea{min-height:140px}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs button{background:none;border:0;font:inherit;font-size:12px;font-weight:600;color:var(--body);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer}
+nav.tabs svg{width:26px;height:26px}
+nav.tabs button[aria-current=page]{color:var(--blue)}
+.scanbox{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:3/4;margin:12px 0}
+.scanbox video,.scanbox img{width:100%;height:100%;object-fit:cover;display:block}
+.scanbox .frame{position:absolute;left:8%;right:8%;top:38%;height:22%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.45)}
+.scanbox .label{position:absolute;left:50%;transform:translateX(-50%);top:calc(38% - 44px);background:rgba(20,33,61,.85);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap;z-index:2}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+.progress div{height:100%;width:0;background:var(--blue);transition:width .2s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chips button{font:inherit;font-weight:700;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid var(--blue);background:var(--sky);color:var(--blue);cursor:pointer}
+.empty{text-align:center;padding:24px 8px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <button class="back" id="back" aria-label="Back" hidden>‹</button>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#FFFFFF"/><g transform="rotate(-40 32 32)"><path d="M32 20H20a12 12 0 0 0 0 24h12z" fill="#1F5FAD"/><path d="M32 20h12a12 12 0 0 1 0 24H32z" fill="#C62828"/></g><circle cx="47" cy="47" r="12" fill="#0E7C66"/><path d="M41.5 47l4 4 7-8" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div><h1 id="title">MedCheck NG</h1><small id="subtitle">Check your medicine before you take it</small></div>
+</header>
+
+<main>
+<!-- HOME / CHECK -->
+<section class="screen" id="s-home">
+  <h2>Check a medicine</h2>
+  <p>Type the <b>NAFDAC number</b> from the pack (it looks like <b>A4-1234</b> or <b>04-5678</b>), or the medicine name.</p>
+  <form class="search" id="searchForm" role="search">
+    <input id="q" type="search" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. A4-4289 or Coartem" aria-label="NAFDAC number or medicine name">
+    <button class="iconbtn" type="button" id="scanBtn" aria-label="Scan the NAFDAC number with your camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></button>
+  </form>
+  <p class="hint" id="loading">Loading the NAFDAC list…</p>
+  <div class="list" id="results"></div>
+
+  <div id="homeExtras">
+    <div class="tiles">
+      <button class="tile wide" data-go="scan"><svg viewBox="0 0 24 24" fill="none" stroke="#1F5FAD" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg><div><b>Scan the pack</b><span>Point your camera at the NAFDAC number</span></div></button>
+      <button class="tile" data-go="look"><svg viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><b>Warning signs</b><span>What to look for on the pack</span></button>
+      <button class="tile" data-go="report"><svg viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="2" stroke-linecap="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><b>Report a fake</b><span>Tell NAFDAC, free of charge</span></button>
+    </div>
+    <div class="card info">
+      <h3>Why check?</h3>
+      <p style="margin:0">Fake and substandard medicines can look exactly like the real thing. A quick check takes less than a minute.</p>
+    </div>
+    <p class="datanote" id="datanote"></p>
+  </div>
+</section>
+
+<!-- PRODUCT DETAIL -->
+<section class="screen" id="s-detail" hidden></section>
+
+<!-- MATCH CHECK -->
+<section class="screen" id="s-match" hidden></section>
+
+<!-- SCAN -->
+<section class="screen" id="s-scan" hidden>
+  <h2>Scan the NAFDAC number</h2>
+  <p>Hold the pack steady and fit the line with the NAFDAC number inside the box.</p>
+  <div class="scanbox" id="scanbox">
+    <video id="video" playsinline muted></video>
+    <img id="still" alt="Photo of the pack" hidden>
+    <div class="label">NAFDAC Reg. No. here</div>
+    <div class="frame"></div>
+  </div>
+  <div class="progress" id="prog" hidden><div></div></div>
+  <p class="muted" id="scanMsg"></p>
+  <div class="chips" id="chips"></div>
+  <button class="btn" id="capture">Read the number</button>
+  <label class="btn ghost" for="photo" style="margin-top:10px">Use a photo instead</label>
+  <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+  <p class="muted" style="margin-top:14px">The first scan downloads the reading tool (about 7 MB), so use Wi-Fi if you can. After that it works offline. Your photo never leaves your phone.</p>
+</section>
+
+<!-- WARNING SIGNS -->
+<section class="screen" id="s-look" hidden>
+  <h2>Look at the pack</h2>
+  <p>Tick anything you notice. Each tick is a warning sign.</p>
+  <div class="card" id="flags" style="padding:6px 16px">
+    <label class="check"><input type="checkbox"><span>No NAFDAC number on the pack<small>Genuine medicines show a number like “A4-1234” or “04-5678”.</small></span></label>
+    <label class="check"><input type="checkbox"><span>The NAFDAC number is for a different product<small>Check it on the Check tab.</small></span></label>
+    <label class="check"><input type="checkbox"><span>Spelling mistakes or blurry printing</span></label>
+    <label class="check"><input type="checkbox"><span>Expiry date changed, scratched or covered with a sticker</span></label>
+    <label class="check"><input type="checkbox"><span>Seal broken, or tablets loose in a bag</span></label>
+    <label class="check"><input type="checkbox"><span>Price far below what you normally pay</span></label>
+    <label class="check"><input type="checkbox"><span>Tablets look different from last time<small>New colour, shape or smell, or tablets that crumble.</small></span></label>
+    <label class="check"><input type="checkbox"><span>Bought from a hawker, bus, kiosk or open market</span></label>
+  </div>
+  <div class="card" id="flagResult" aria-live="polite"></div>
+</section>
+
+<!-- REPORT -->
+<section class="screen" id="s-report" hidden>
+  <h2>Report a suspected fake</h2>
+  <p>Keep the pack, the receipt and any tablets left. Don't take any more of it.</p>
+  <a class="btn red" href="https://nafdac.medsafety.io/" target="_blank" rel="noopener">Report on NAFDAC's official form</a>
+  <div class="card">
+    <h3>Or call NAFDAC (toll-free)</h3>
+    <a class="tel" href="tel:08001623322">0800-1-623322</a>
+  </div>
+  <div class="card">
+    <h3>Write it down</h3>
+    <p>Fill this in, then copy it into a call, SMS or message.</p>
+    <label class="f" for="r1">Medicine name and NAFDAC number</label><input class="t" id="r1">
+    <label class="f" for="r2">Batch number and expiry date</label><input class="t" id="r2">
+    <label class="f" for="r3">Where you bought it (shop, town, state) and when</label><input class="t" id="r3">
+    <label class="f" for="r4">What looked wrong</label><input class="t" id="r4">
+    <button class="btn" id="makeReport">Make report text</button>
+    <textarea id="rOut" readonly hidden aria-label="Report text"></textarea>
+    <button class="btn ghost" id="copyReport" hidden>Copy text</button>
+  </div>
+  <div class="card info"><h3>If someone feels ill</h3><p style="margin:0">Go to the nearest hospital or clinic now, and take the pack with you.</p></div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <button data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Check</button>
+  <button data-go="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>Scan</button>
+  <button data-go="look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>Warning signs</button>
+  <button data-go="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Report</button>
+</nav>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var DATA = null, ROWS = [], byReg = {}, HIST = [];
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var normReg = function (s) { return String(s || '').toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '').replace(/^NAFDAC(REG(\.|ISTRATION)?(NO\.?|NUMBER)?)?:?/, ''); };
+  var fmtDate = function (iso) { if (!iso) return ''; var d = new Date(iso + 'T00:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(function () { el.classList.remove('show'); }, 1800); }
+
+  // ---------- navigation ----------
+  var titles = { home: ['MedCheck NG', 'Check your medicine before you take it'], detail: ['Result', 'From the NAFDAC Green Book'], match: ['Does the pack match?', 'Compare with what you hold'], scan: ['Scan', 'Read the number with your camera'], look: ['Warning signs', 'Look closely at the pack'], report: ['Report', 'Tell NAFDAC'] };
+  var current = 'home';
+  function show(name, push) {
+    if (name !== 'scan') stopCamera();
+    document.querySelectorAll('.screen').forEach(function (s) { s.hidden = s.id !== 's-' + name; });
+    var tab = { home: 'home', detail: 'home', match: 'home', scan: 'scan', look: 'look', report: 'report' }[name];
+    document.querySelectorAll('nav.tabs button').forEach(function (b) { if (b.dataset.go === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    $('title').textContent = titles[name][0]; $('subtitle').textContent = titles[name][1];
+    $('back').hidden = !(name === 'detail' || name === 'match');
+    if (push !== false && current !== name) HIST.push(current);
+    current = name;
+    window.scrollTo(0, 0);
+    if (name === 'scan') startCamera();
+  }
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { HIST = []; show(b.dataset.go); }); });
+  $('back').addEventListener('click', function () { show(HIST.pop() || 'home', false); });
+
+  // ---------- data ----------
+  fetch('data/greenbook.json').then(function (r) { return r.json(); }).then(function (d) {
+    DATA = d; var F = d.fields;
+    ROWS = d.rows.map(function (r) { var o = {}; F.forEach(function (k, i) { o[k] = r[i]; }); o._t = (o.n + ' ' + o.i + ' ' + o.a).toLowerCase(); return o; });
+    ROWS.forEach(function (o) { if (o.r) (byReg[o.r] = byReg[o.r] || []).push(o); });
+    $('loading').hidden = true;
+    $('datanote').innerHTML = 'Data: NAFDAC Green Book, copied ' + esc(fmtDate(d.copied)) + ' (' + d.count.toLocaleString() + ' registered products). Always confirm on the <a href="https://greenbook.nafdac.gov.ng/" target="_blank" rel="noopener">live Green Book</a>.';
+    var pre = new URLSearchParams(location.search).get('q'); if (pre) { $('q').value = pre; runSearch(pre); }
+  }).catch(function () { $('loading').textContent = 'Could not load the NAFDAC list. Check your internet and reopen the app.'; });
+
+  function search(q) {
+    var reg = normReg(q);
+    if (/^[A-Z]{0,2}\d{1,2}-?\d{3,6}[A-Z]?$/.test(reg)) {
+      var withDash = reg.indexOf('-') < 0 ? reg.replace(/^([A-Z]{0,2}\d{1,2})(\d{3,6}[A-Z]?)$/, '$1-$2') : reg;
+      var exact = byReg[withDash] || [];
+      return { type: 'reg', reg: withDash, items: exact };
+    }
+    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return { type: 'none', items: [] };
+    var items = ROWS.filter(function (o) { return words.every(function (w) { return o._t.indexOf(w) >= 0 || (o.r && o.r.toLowerCase().indexOf(w) >= 0); }); });
+    items.sort(function (a, b) { return (a.n.toLowerCase().indexOf(words[0]) === 0 ? 0 : 1) - (b.n.toLowerCase().indexOf(words[0]) === 0 ? 0 : 1) || a.n.localeCompare(b.n); });
+    return { type: 'name', items: items.slice(0, 50), total: items.length };
+  }
+  function pill(st) { return st === 'Active' ? '<span class="pill ok">Registered · Active</span>' : st ? '<span class="pill renew">Registered · Renewal in progress</span>' : ''; }
+  function renderResults(res, q) {
+    var box = $('results'); $('homeExtras').hidden = !!q;
+    if (!q) { box.innerHTML = ''; return; }
+    if (res.type === 'reg' && res.items.length === 1) { openDetail(res.items[0]); return; }
+    if (!res.items.length) {
+      box.innerHTML = '<div class="card warn"><div class="status"><svg viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><div><b>' + (res.type === 'reg' ? 'Number ' + esc(res.reg) + ' is not in our copy' : 'No match for “' + esc(q) + '”') + '</b>' +
+        '<p style="margin:6px 0 0">This does <strong>not</strong> prove the medicine is fake. Some registered products are not online yet, or the number may have been misread.</p></div></div>' +
+        '<a class="btn ghost" href="https://greenbook.nafdac.gov.ng/" target="_blank" rel="noopener">Search the live NAFDAC Green Book</a>' +
+        '<button class="btn dark" data-act="look">Look for warning signs</button>' +
+        '<p class="muted" style="margin-top:12px">Still unsure? Ask a registered pharmacist before you take it.</p></div>';
+      box.querySelector('[data-act=look]').onclick = function () { show('look'); };
+      return;
+    }
+    var head = res.type === 'reg' ? '<p class="muted">' + res.items.length + ' products share number ' + esc(res.reg) + '. Pick the one on your pack.</p>' : '<p class="muted">' + (res.total > 50 ? 'Showing 50 of ' + res.total.toLocaleString() + '. Type more to narrow it down.' : res.total + ' found') + '</p>';
+    box.innerHTML = head + res.items.map(function (o, i) { return '<button class="item" data-i="' + i + '"><b>' + esc(o.n) + '</b><div class="meta">' + esc([o.s, o.f].filter(Boolean).join(' · ')) + '</div><div class="meta">' + esc(o.r) + ' · ' + esc(o.a) + '</div>' + pill(o.st) + '</button>'; }).join('');
+    box.querySelectorAll('.item').forEach(function (b) { b.onclick = function () { openDetail(res.items[+b.dataset.i]); }; });
+  }
+  function runSearch(q) { if (!DATA) return; renderResults(search(q.trim()), q.trim()); }
+  var t; $('q').addEventListener('input', function () { clearTimeout(t); var v = this.value; t = setTimeout(function () { var res = search(v.trim()); if (res.type === 'reg' && res.items.length === 1 && current === 'home') { renderList(res, v); } else renderResults(res, v.trim()); }, 250); });
+  function renderList(res, v) { // while typing, don't jump straight to detail
+    var box = $('results'); $('homeExtras').hidden = true; var o = res.items[0];
+    box.innerHTML = '<button class="item"><b>' + esc(o.n) + '</b><div class="meta">' + esc([o.s, o.f].filter(Boolean).join(' · ')) + '</div><div class="meta">' + esc(o.r) + ' · ' + esc(o.a) + '</div>' + pill(o.st) + '</button>';
+    box.firstChild.onclick = function () { openDetail(o); };
+  }
+  $('searchForm').addEventListener('submit', function (e) { e.preventDefault(); $('q').blur(); runSearch($('q').value); });
+
+  // ---------- detail ----------
+  function openDetail(o) {
+    var ok = o.st === 'Active';
+    var expired = o.ed && new Date(o.ed) < new Date();
+    var head = ok ? '<b>Registered with NAFDAC</b><p style="margin:6px 0 0">This number belongs to the product below. Now check that your pack matches it.</p>'
+      : '<b>Registered, renewal in progress</b><p style="margin:6px 0 0">NAFDAC lists this product as being renewed. Check that your pack matches it.</p>';
+    var icon = ok ? '<svg viewBox="0 0 24 24" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="#B26A00" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    var rows = [['Medicine', o.n], ['Active ingredient', o.i], ['Strength', o.s], ['Form', o.f], ['Pack size', o.p], ['Company', o.a], ['NAFDAC number', o.r], ['Type', o.c], ['Registration valid to', fmtDate(o.ed) + (expired ? ' (renewal pending)' : '')]].filter(function (r) { return r[1]; });
+    $('s-detail').innerHTML = '<div class="card ' + (ok ? 'ok' : 'renew') + '"><div class="status">' + icon + '<div>' + head + '</div></div></div>' +
+      '<div class="card"><h3>' + esc(o.n) + '</h3><dl>' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl></div>' +
+      '<button class="btn" id="goMatch">Check my pack matches</button>' +
+      '<a class="btn ghost" href="https://greenbook.nafdac.gov.ng/products/details/' + encodeURIComponent(o.id) + '" target="_blank" rel="noopener">See it on the live Green Book</a>' +
+      '<p class="muted" style="margin-top:14px">A registered number shows the product is approved. It cannot prove the pack in your hand is genuine, because fakers copy real numbers. That is why the next step matters.</p>';
+    $('goMatch').onclick = function () { openMatch(o); };
+    show('detail');
+  }
+
+  // ---------- match check ----------
+  function openMatch(o) {
+    var qs = [['Is the name on your pack “' + o.n + '”?', 'n'], ['Is the strength ' + (o.s || 'the same') + '?', 's'], ['Is the company “' + o.a + '” printed on the pack?', 'a']];
+    var ans = {};
+    $('s-match').innerHTML = '<p>Compare these with the pack in your hand.</p><div class="card" style="padding:4px 16px">' + qs.map(function (q, i) { return '<div class="q"><p>' + esc(q[0]) + '</p><div class="yn" data-q="' + i + '"><button class="y" aria-pressed="false">Yes</button><button class="n" aria-pressed="false">No</button></div></div>'; }).join('') + '</div><div id="matchOut" aria-live="polite"></div>';
+    $('s-match').querySelectorAll('.yn').forEach(function (g) {
+      g.querySelectorAll('button').forEach(function (b) { b.onclick = function () { g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); ans[g.dataset.q] = b.classList.contains('y'); verdict(); }; });
+    });
+    function verdict() {
+      var out = $('matchOut'), k = Object.keys(ans);
+      if (k.some(function (i) { return ans[i] === false; })) {
+        out.innerHTML = '<div class="card warn"><div class="status"><svg viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><div><b>Warning: the pack does not match</b><p style="margin:6px 0 0">The NAFDAC number may have been copied from another product. Don\'t take it. Return it, ask a registered pharmacist, and report it.</p></div></div><button class="btn red" id="toReport">Report it to NAFDAC</button></div>';
+        $('toReport').onclick = function () { $('r1').value = o.n + ' (' + o.r + ')'; $('r4').value = 'Pack details do not match the NAFDAC Green Book entry'; show('report'); };
+      } else if (k.length === 3) {
+        out.innerHTML = '<div class="card ok"><div class="status"><svg viewBox="0 0 24 24" fill="none" stroke="#0E7C66" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><div><b>The pack matches the NAFDAC record</b><p style="margin:6px 0 0">Good sign. Finish with a quick look for other warning signs: seal, expiry date, printing, price.</p></div></div><button class="btn dark" id="toLook">Check warning signs</button></div>';
+        $('toLook').onclick = function () { show('look'); };
+      } else out.innerHTML = '';
+    }
+    show('match');
+  }
+
+  // ---------- warning signs ----------
+  var boxes = document.querySelectorAll('#flags input');
+  function flagRender() {
+    var n = 0; boxes.forEach(function (b) { if (b.checked) n++; });
+    var el = $('flagResult');
+    el.className = 'card ' + (n === 0 ? 'ok' : n < 3 ? 'renew' : 'warn');
+    el.innerHTML = n === 0 ? '<b>No warning signs ticked</b><p style="margin:6px 0 0">A clean-looking pack can still be fake, so check its NAFDAC number too.</p>'
+      : n < 3 ? '<b>' + n + ' warning sign' + (n > 1 ? 's' : '') + ': be careful</b><p style="margin:6px 0 0">Check the NAFDAC number, or buy from a licensed pharmacy instead.</p>'
+      : '<b>' + n + ' warning signs: don\'t take it yet</b><p style="margin:6px 0 0">Several signs together are serious. Ask a pharmacist and report it.</p><button class="btn red" id="flagReport">Report it</button>';
+    var fr = $('flagReport'); if (fr) fr.onclick = function () { show('report'); };
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', flagRender); }); flagRender();
+
+  // ---------- report ----------
+  $('makeReport').onclick = function () {
+    var v = function (id) { return $(id).value.trim() || '(not given)'; };
+    $('rOut').value = 'Suspected fake or substandard medicine\nMedicine / NAFDAC no.: ' + v('r1') + '\nBatch / expiry: ' + v('r2') + '\nBought at / when: ' + v('r3') + '\nWhat looked wrong: ' + v('r4') + '\nI have kept the pack.';
+    $('rOut').hidden = false; $('copyReport').hidden = false;
+  };
+  $('copyReport').onclick = function () { var ta = $('rOut'); ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.resolve(document.execCommand('copy'))).then(function () { toast('Copied'); }); };
+
+  // ---------- camera scan (on-device text reading) ----------
+  var stream = null, worker = null, workerLoading = null;
+  function stopCamera() { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } }
+  function startCamera() {
+    $('chips').innerHTML = ''; $('scanMsg').textContent = ''; $('still').hidden = true; $('video').hidden = false;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('scanMsg').textContent = 'Live camera is not available here. Use “Use a photo instead”.'; return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then(function (s) { if (current !== 'scan') { s.getTracks().forEach(function (t) { t.stop(); }); return; } stream = s; var v = $('video'); v.srcObject = s; v.play(); })
+      .catch(function () { $('scanMsg').textContent = 'Camera permission was not given. You can allow it in your browser settings, or use “Use a photo instead”.'; });
+  }
+  function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  function getWorker() {
+    if (worker) return Promise.resolve(worker);
+    if (workerLoading) return workerLoading;
+    setProgress(0.05, 'Getting the reading tool ready…');
+    var base = new URL('vendor/tesseract/', location.href).href;
+    workerLoading = loadScript(base + 'tesseract.min.js').then(function () {
+      return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', logger: function (m) { if (m.status === 'recognizing text') setProgress(0.4 + m.progress * 0.6, 'Reading…'); else if (m.progress) setProgress(0.05 + m.progress * 0.35, 'Getting the reading tool ready…'); } });
+    }).then(function (w) { worker = w; return w.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-–:./ ' }).then(function () { return w; }); });
+    workerLoading.catch(function () { workerLoading = null; });
+    return workerLoading;
+  }
+  function setProgress(p, msg) { $('prog').hidden = false; $('prog').firstElementChild.style.width = Math.round(p * 100) + '%'; if (msg) $('scanMsg').textContent = msg; }
+  function cropToFrame(src, w, h) {
+    // crop the guide box (8%..92% wide, 38%..60% high of the displayed 3:4 box) from a cover-fitted source
+    var boxAR = 3 / 4, srcAR = w / h, sx = 0, sy = 0, sw = w, sh = h;
+    if (srcAR > boxAR) { sw = h * boxAR; sx = (w - sw) / 2; } else { sh = w / boxAR; sy = (h - sh) / 2; }
+    var cx = sx + sw * 0.04, cy = sy + sh * 0.33, cw = sw * 0.92, ch = sh * 0.32;
+    var c = document.createElement('canvas'), scale = Math.min(2, 1600 / cw);
+    c.width = Math.round(cw * scale); c.height = Math.round(ch * scale);
+    var g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(src, cx, cy, cw, ch, 0, 0, c.width, c.height);
+    return c;
+  }
+  function findRegs(text) {
+    var t = text.toUpperCase().replace(/[–—]/g, '-').replace(/O(?=\d)/g, '0');
+    var re = /\b([A-Z]{0,2}\s?\d{1,2})\s*-\s*(\d{3,6}[A-Z]?)\b/g, m, out = [];
+    while ((m = re.exec(t))) { var r = m[1].replace(/\s/g, '') + '-' + m[2]; if (out.indexOf(r) < 0) out.push(r); }
+    out.sort(function (a, b) { return (byReg[b] ? 1 : 0) - (byReg[a] ? 1 : 0); });
+    return out;
+  }
+  function recognise(canvas) {
+    $('capture').disabled = true;
+    getWorker().then(function (w) { return w.recognize(canvas); }).then(function (r) {
+      $('capture').disabled = false; $('prog').hidden = true;
+      var regs = findRegs(r.data.text || '');
+      if (!regs.length) { $('scanMsg').textContent = 'I couldn’t read a NAFDAC number. Move closer, add light, keep it inside the box, and try again. Or type it on the Check tab.'; return; }
+      var known = regs.filter(function (x) { return byReg[x]; });
+      if (known.length === 1 && regs.length === 1) { stopCamera(); $('q').value = known[0]; HIST = []; show('home'); runSearch(known[0]); return; }
+      $('scanMsg').textContent = 'I read this. Tap the number that is on your pack:';
+      $('chips').innerHTML = regs.map(function (x) { return '<button>' + esc(x) + '</button>'; }).join('');
+      $('chips').querySelectorAll('button').forEach(function (b) { b.onclick = function () { $('q').value = b.textContent; HIST = []; show('home'); runSearch(b.textContent); }; });
+    }).catch(function () { $('capture').disabled = false; $('prog').hidden = true; $('scanMsg').textContent = 'The reading tool could not load. Connect to the internet and try again, or type the number on the Check tab.'; });
+  }
+  $('scanBtn').addEventListener('click', function () { HIST = []; show('scan'); });
+  $('capture').addEventListener('click', function () {
+    var v = $('video');
+    if (!stream || !v.videoWidth) { $('scanMsg').textContent = 'Camera not ready. Allow camera access, or use “Use a photo instead”.'; return; }
+    recognise(cropToFrame(v, v.videoWidth, v.videoHeight));
+  });
+  $('photo').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return; stopCamera();
+    var img = $('still'); img.onload = function () { $('video').hidden = true; img.hidden = false; var c = document.createElement('canvas'), k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); var g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.5)'; g.drawImage(img, 0, 0, c.width, c.height); recognise(c); };
+    img.src = URL.createObjectURL(f);
+  });
+
+  // ---------- offline ----------
+  if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+})();
+</script>
+</body>
+</html>
